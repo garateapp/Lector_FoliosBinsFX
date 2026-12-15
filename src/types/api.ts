@@ -1,6 +1,7 @@
 export interface DeductionRequest {
   processNumber: string;
   barcode: string;
+  turnoId: 1 | 2;
 }
 
 export interface DeductionData {
@@ -25,6 +26,28 @@ export interface DeductionResponse {
 
 export type SyncStatus = 'pending' | 'syncing' | 'synced' | 'failed';
 
+export type ShiftType = 'day' | 'night';
+
+export interface Shift {
+  id: string;
+  type: ShiftType;
+  label: string;
+  openedAt: string;
+  closedAt?: string;
+  operatorName?: string;
+  operatorEmail?: string;
+}
+
+export interface ShiftSummary {
+  shift: Shift;
+  totalScans: number;
+  syncedCount: number;
+  pendingCount: number;
+  failedCount: number;
+  totalDeducted: number;
+  items: ScanHistoryItem[];
+}
+
 export interface ScanHistoryItem {
   id: string;
   barcode: string;
@@ -32,6 +55,7 @@ export interface ScanHistoryItem {
   timestamp: string;
   syncStatus: SyncStatus;
   response: DeductionResponse;
+  shiftId?: string;
 }
 
 export interface QueuedRequest {
@@ -42,6 +66,7 @@ export interface QueuedRequest {
   retryCount: number;
   response?: DeductionResponse;
   errorMessage?: string;
+  shiftId?: string;
 }
 
 export interface IDeductionService {

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ScanHistoryItem, User } from '../../types/api';
+import { ScanHistoryItem, Shift, User } from '../../types/api';
 import { MAX_HISTORY_ITEMS } from '../../constants/config';
 
 const KEYS = {
@@ -8,6 +8,8 @@ const KEYS = {
   SCAN_HISTORY: '@LectorFolios:scanHistory',
   AUTH_TOKEN: '@LectorFolios:authToken',
   AUTH_USER: '@LectorFolios:authUser',
+  ACTIVE_SHIFT: '@LectorFolios:activeShift',
+  SHIFT_HISTORY: '@LectorFolios:shiftHistory',
 };
 
 export const storageService = {
@@ -62,5 +64,28 @@ export const storageService = {
 
   async clearAuth(): Promise<void> {
     await AsyncStorage.multiRemove([KEYS.AUTH_TOKEN, KEYS.AUTH_USER]);
+  },
+
+  // Shift storage
+  async saveActiveShift(shift: Shift | null): Promise<void> {
+    if (!shift) {
+      await AsyncStorage.removeItem(KEYS.ACTIVE_SHIFT);
+      return;
+    }
+    await AsyncStorage.setItem(KEYS.ACTIVE_SHIFT, JSON.stringify(shift));
+  },
+
+  async getActiveShift(): Promise<Shift | null> {
+    const data = await AsyncStorage.getItem(KEYS.ACTIVE_SHIFT);
+    return data ? JSON.parse(data) : null;
+  },
+
+  async saveShiftHistory(shifts: Shift[]): Promise<void> {
+    await AsyncStorage.setItem(KEYS.SHIFT_HISTORY, JSON.stringify(shifts.slice(0, 30)));
+  },
+
+  async getShiftHistory(): Promise<Shift[]> {
+    const data = await AsyncStorage.getItem(KEYS.SHIFT_HISTORY);
+    return data ? JSON.parse(data) : [];
   },
 };

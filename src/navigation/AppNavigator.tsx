@@ -4,7 +4,9 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../types/navigation';
 import { useAuth } from '../hooks/useAuth';
+import { useShift } from '../hooks/useShift';
 import { LoginScreen } from '../screens/LoginScreen';
+import { ShiftSelectScreen } from '../screens/ShiftSelectScreen';
 import { ProcessEntryScreen } from '../screens/ProcessEntryScreen';
 import { BarcodeScannerScreen } from '../screens/BarcodeScannerScreen';
 import { ResultHistoryScreen } from '../screens/ResultHistoryScreen';
@@ -32,8 +34,9 @@ const splashStyles = StyleSheet.create({
 
 export function AppNavigator() {
   const { isAuthenticated, isLoading } = useAuth();
+  const { activeShift, isLoadingShift } = useShift();
 
-  if (isLoading) return <SplashScreen />;
+  if (isLoading || (isAuthenticated && isLoadingShift)) return <SplashScreen />;
 
   return (
     <NavigationContainer>
@@ -44,7 +47,19 @@ export function AppNavigator() {
           headerTitleStyle: { fontWeight: '600' },
         }}
       >
-        {isAuthenticated ? (
+        {!isAuthenticated ? (
+          <Stack.Screen
+            name="Login"
+            component={LoginScreen}
+            options={{ headerShown: false }}
+          />
+        ) : !activeShift ? (
+          <Stack.Screen
+            name="ShiftSelect"
+            component={ShiftSelectScreen}
+            options={{ title: STRINGS.SHIFT.OPEN_TITLE, headerBackVisible: false }}
+          />
+        ) : (
           <>
             <Stack.Screen
               name="ProcessEntry"
@@ -62,12 +77,6 @@ export function AppNavigator() {
               options={{ title: STRINGS.HISTORY.TITLE }}
             />
           </>
-        ) : (
-          <Stack.Screen
-            name="Login"
-            component={LoginScreen}
-            options={{ headerShown: false }}
-          />
         )}
       </Stack.Navigator>
     </NavigationContainer>

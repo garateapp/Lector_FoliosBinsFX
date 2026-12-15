@@ -12,6 +12,7 @@ import { CameraView, useCameraPermissions, BarcodeScanningResult } from 'expo-ca
 import { BarcodeScannerScreenProps } from '../types/navigation';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import { useScanHistory } from '../hooks/useScanHistory';
+import { useShift } from '../hooks/useShift';
 import { SyncStatusBar } from '../components/SyncStatusBar';
 import { COLORS } from '../constants/colors';
 import { STRINGS } from '../constants/strings';
@@ -27,6 +28,7 @@ export function BarcodeScannerScreen({ route, navigation }: BarcodeScannerScreen
     resumeScanning,
   } = useBarcodeScanner(processNumber);
   const { history } = useScanHistory();
+  const { activeShift } = useShift();
   const [permission, requestPermission] = useCameraPermissions();
   const [showManual, setShowManual] = useState(false);
   const [manualCode, setManualCode] = useState('');
@@ -77,10 +79,15 @@ export function BarcodeScannerScreen({ route, navigation }: BarcodeScannerScreen
       {/* Sync status bar */}
       <SyncStatusBar />
 
-      {/* Process number header */}
+      {/* Process/shift header */}
       <View style={styles.processBar}>
-        <Text style={styles.processLabel}>{STRINGS.SCANNER.PROCESS_LABEL}</Text>
-        <Text style={styles.processNumber}>{processNumber}</Text>
+        <View style={{ flex: 1 }}>
+          <View style={styles.processRow}>
+            <Text style={styles.processLabel}>{STRINGS.SCANNER.PROCESS_LABEL}</Text>
+            <Text style={styles.processNumber}>{processNumber}</Text>
+          </View>
+          <Text style={styles.shiftText}>{activeShift?.label || STRINGS.SHIFT.NO_ACTIVE}</Text>
+        </View>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Text style={styles.changeLink}>{STRINGS.SCANNER.CHANGE_PROCESS}</Text>
         </TouchableOpacity>
@@ -237,6 +244,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
+  processRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   processLabel: {
     fontSize: 14,
     color: COLORS.textSecondary,
@@ -246,7 +257,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: COLORS.primary,
-    flex: 1,
+  },
+  shiftText: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 2,
   },
   changeLink: {
     fontSize: 13,

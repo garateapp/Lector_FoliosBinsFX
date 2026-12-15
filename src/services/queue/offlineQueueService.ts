@@ -13,7 +13,7 @@ class OfflineQueueService {
     await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
   }
 
-  async enqueue(request: DeductionRequest): Promise<QueuedRequest> {
+  async enqueue(request: DeductionRequest, shiftId?: string): Promise<QueuedRequest> {
     const queue = await this.loadQueue();
     const item: QueuedRequest = {
       id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
@@ -21,6 +21,7 @@ class OfflineQueueService {
       timestamp: new Date().toISOString(),
       syncStatus: 'pending',
       retryCount: 0,
+      shiftId,
     };
     queue.push(item);
     await this.saveQueue(queue);

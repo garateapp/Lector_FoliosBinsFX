@@ -12,6 +12,8 @@ import {
 import { ProcessEntryScreenProps } from '../types/navigation';
 import { useProcessNumber } from '../hooks/useProcessNumber';
 import { useAuth } from '../hooks/useAuth';
+import { useShift } from '../hooks/useShift';
+import { useScanHistory } from '../hooks/useScanHistory';
 import { storageService } from '../services/storage/storageService';
 import { validateProcessNumber } from '../utils/validation';
 import { COLORS } from '../constants/colors';
@@ -19,7 +21,9 @@ import { STRINGS } from '../constants/strings';
 
 export function ProcessEntryScreen({ navigation }: ProcessEntryScreenProps) {
   const { processNumber: savedNumber, setProcessNumber } = useProcessNumber();
-  const { logout, user } = useAuth();
+  const { logout } = useAuth();
+  const { activeShift, closeShift } = useShift();
+  const { history } = useScanHistory();
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const [recentNumbers, setRecentNumbers] = useState<string[]>([]);
@@ -46,6 +50,24 @@ export function ProcessEntryScreen({ navigation }: ProcessEntryScreenProps) {
     ]);
   };
 
+  const handleCloseShift = () => {
+    Alert.alert(STRINGS.SHIFT.CLOSE, STRINGS.SHIFT.CLOSE_CONFIRM, [
+      { text: STRINGS.COMMON.CANCEL, style: 'cancel' },
+      {
+        text: STRINGS.COMMON.OK,
+        onPress: async () => {
+          const summary = await closeShift(history);
+          if (summary) {
+            Alert.alert(
+              STRINGS.SHIFT.SUMMARY_TITLE,
+              `${summary.shift.label}\n${STRINGS.SHIFT.SUMMARY_TOTAL} ${summary.totalScans}\n${STRINGS.SHIFT.SUMMARY_SYNCED} ${summary.syncedCount}\n${STRINGS.SHIFT.SUMMARY_PENDING} ${summary.pendingCount}\n${STRINGS.SHIFT.SUMMARY_FAILED} ${summary.failedCount}\n${STRINGS.SHIFT.SUMMARY_DEDUCTED} ${summary.totalDeducted}`,
+            );
+          }
+        },
+      },
+    ]);
+  };
+
   const handleContinue = async () => {
     if (!validateProcessNumber(input)) {
       setError(STRINGS.PROCESS_ENTRY.VALIDATION_ERROR);
@@ -67,6 +89,21 @@ export function ProcessEntryScreen({ navigation }: ProcessEntryScreenProps) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.content}>
+        <View style={styles.shiftCard}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.shiftLabel}>{STRINGS.SHIFT.CURRENT}</Text>
+            <Text style={styles.shiftValue}>{activeShift?.label || STRINGS.SHIFT.NO_ACTIVE}</Text>
+            {activeShift?.openedAt ? (
+              <Text style={styles.shiftMeta}>
+                {STRINGS.SHIFT.OPENED_AT} {new Date(activeShift.openedAt).toLocaleString('es-CL')}
+              </Text>
+            ) : null}
+          </View>
+          <TouchableOpacity style={styles.closeShiftButton} onPress={handleCloseShift}>
+            <Text style={styles.closeShiftText}>{STRINGS.SHIFT.CLOSE}</Text>
+          </TouchableOpacity>
+        </View>
+
         <View style={styles.iconContainer}>
           <Text style={styles.icon}>📋</Text>
         </View>
@@ -129,8 +166,31 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     paddingHorizontal: 24,
-    paddingTop: 48,
+    paddingTop: 24,
   },
+  shiftCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 20,
+    gap: 12,
+  },
+  shiftLabel: { fontSize: 12, color: COLORS.textSecondary, marginBottom: 2 },
+  shiftValue: { fontSize: 15, fontWeight: '700', color: COLORS.primary },
+  shiftMeta: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
+  closeShiftButton: {
+    backgroundColor: COLORS.warningLight,
+    borderWidth: 1,
+    borderColor: COLORS.warning,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  closeShiftText: { color: COLORS.warning, fontSize: 12, fontWeight: '700' },
   iconContainer: {
     alignItems: 'center',
     marginBottom: 16,
